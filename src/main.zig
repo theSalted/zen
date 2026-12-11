@@ -25,6 +25,7 @@ pub const RayTraceInput = extern struct {
     viewport_upper_left: Vector3,
     samples_per_pixel: u32,
     ray_depth: u32,
+    ray_jitter: f32,
 
     sphere_count: u32,
     material_count: u32,
@@ -51,6 +52,7 @@ pub const RayTraceInput = extern struct {
             .viewport_upper_left = camera_input.viewport_upper_left,
             .samples_per_pixel = camera_input.samples_per_pixel,
             .ray_depth = camera_input.ray_depth,
+            .ray_jitter = camera_input.ray_jitter,
             .sphere_count = sphere_count,
             .material_count = material_count,
             .root = root,
@@ -291,7 +293,7 @@ fn scene2() !void {
 
     const width = 1200;
     const height = 675;
-    const upscale_factor: u32 = 1;
+    const upscale_factor: u32 = 10;
     const move_speed: f32 = 1.0;
     const mouse_sensitivity: f32 = 0.003;
 
@@ -301,8 +303,9 @@ fn scene2() !void {
         .transform = .{ 13.0, 2.0, 3.0 },
         .lookat = .{ 0.0, 0.0, 0.0 },
         .vup = .{ 0.0, 1.0, 0.0 },
-        .samples_per_pixel = 5,
-        .ray_depth = 4,
+        .samples_per_pixel = 50,
+        .ray_depth = 10,
+        .ray_jitter = 0,
     };
     var window_width: u32 = width;
     var window_height: u32 = height;
@@ -322,7 +325,7 @@ fn scene2() !void {
         return error.MetalShaderLibraryFailed;
     defer library.deinit();
 
-    const render_pipeline = metal.RenderPipeline.init(renderer, library, "vertex_main", "fragment_main") orelse
+    const render_pipeline = metal.RenderPipeline.init(renderer, library, "vertex_main", "fragment_pixelated") orelse
         return error.MetalRenderPipelineFailed;
     defer render_pipeline.deinit();
 

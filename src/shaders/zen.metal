@@ -71,6 +71,7 @@ struct RayTraceInput {
     float3 viewport_upper_left;
     uint samples_per_pixel;
     uint ray_depth;
+    float ray_jitter;
 
     uint sphere_count;
     uint material_count;
@@ -103,6 +104,7 @@ kernel void ray_trace_kernel(
         input.viewport_upper_left,
         input.samples_per_pixel,
         input.ray_depth,
+        input.ray_jitter,
     };
 
     Scene scene = {

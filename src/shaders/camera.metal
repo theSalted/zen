@@ -19,6 +19,7 @@ struct Camera {
     float3 viewport_upper_left;
     uint samples_per_pixel;
     uint ray_depth;
+    float ray_jitter;
 
     float3 render(Scene scene, uint2 gid) {
         float3 color = float3(0.0);
@@ -39,8 +40,8 @@ struct Camera {
 
             float3 pixel_center =
                 viewport_upper_left
-                + (float(gid.x) + 0.5 + offset.x) * pixel_delta_u
-                + (float(gid.y) + 0.5 + offset.y) * pixel_delta_v;
+                + (float(gid.x) + 0.5 + (offset.x * ray_jitter)) * pixel_delta_u
+                + (float(gid.y) + 0.5 + (offset.y * ray_jitter)) * pixel_delta_v;
 
             float3 ray_origin = (defocus_angle <= 0) ? camera_center : defocus_disk_sample(prng);
             float3 ray_direction = pixel_center - ray_origin;
