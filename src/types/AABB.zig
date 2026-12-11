@@ -30,11 +30,27 @@ pub const AABB = extern struct {
         };
     }
 
-    pub fn axisInterval(self: AABB, axis: u32) Interval {
+    pub fn universe() AABB {
+        return AABB{
+            .x = Interval.universe(),
+            .y = Interval.universe(),
+            .z = Interval.universe(),
+        };
+    }
+
+    pub fn axisInterval(self: AABB, axis: usize) Interval {
         return switch (axis) {
             1 => self.y,
             2 => self.z,
             else => self.x,
         };
+    }
+
+    pub fn longestAxis(self: AABB) usize {
+        if (self.x.size() > self.y.size()) {
+            return if (self.x.size() > self.z.size()) 0 else 2;
+        } else {
+            return if (self.y.size() > self.z.size()) 1 else 2;
+        }
     }
 };

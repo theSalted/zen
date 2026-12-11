@@ -14,4 +14,11 @@ pub const Interval = extern struct {
     pub fn empty() Interval {
         return .{ .min = std.math.inf(f32), .max = -std.math.inf(f32) };
     }
+
+    pub fn universe() Interval {
+        return .{ .min = -std.math.inf(f32), .max = std.math.inf(f32) };
+    }
+    pub fn size(self: Interval) f32 {
+        return self.max - self.min;
+    }
 };

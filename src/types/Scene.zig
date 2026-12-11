@@ -3,7 +3,7 @@ const Sphere = @import("Sphere.zig").Sphere;
 const Material = @import("Material.zig").Material;
 const AABB = @import("AABB.zig").AABB;
 const BVHNode = @import("BVHNode.zig").BVHNode;
-const Ref = @import("BVHNode.zig").Ref;
+const BVHRef = @import("BVHNode.zig").Ref;
 
 pub const Scene = struct {
     allocator: std.mem.Allocator,
@@ -11,7 +11,7 @@ pub const Scene = struct {
     materials: std.ArrayList(Material),
     bvh_nodes: std.ArrayList(BVHNode),
     bbox: AABB,
-    root_node: Ref,
+    root_node: BVHRef,
 
     pub fn init(allocator: std.mem.Allocator) Scene {
         return .{
@@ -30,7 +30,7 @@ pub const Scene = struct {
             return;
         }
 
-        const indices = try self.allocator.alloc(Ref, self.spheres.items.len);
+        const indices = try self.allocator.alloc(BVHRef, self.spheres.items.len);
         defer self.allocator.free(indices);
 
         for (indices, 0..) |*index, i| {
@@ -38,37 +38,31 @@ pub const Scene = struct {
             index.*.index = @intCast(i);
         }
 
-        var root: Ref = undefined;
+        var root: BVHRef = undefined;
         try self.buildRange(indices, 0, indices.len, &root);
         self.root_node = root;
     }
 
-    fn buildRange(self: *Scene, refs: []Ref, start: usize, end: usize, out: *Ref) !void {
+    fn buildRange(self: *Scene, refs: []BVHRef, start: usize, end: usize, out: *BVHRef) !void {
         const span = end - start;
 
         if (span == 1) {
             out.* = refs[start];
             return;
         } else {
-            self.sortByAxis(refs[start..end], 0);
+            var bbox = AABB.empty();
+            for (start..end) |index| {
+                bbox = AABB.initFromAABB(bbox, self.spheres.items[refs[index].index].bbox);
+            }
+
+            const axis = bbox.longestAxis();
+            self.sortByAxis(refs[start..end], axis);
             const mid = (end - start) / 2 + start;
-            var left: Ref = undefined;
-            var right: Ref = undefined;
+            var left: BVHRef = undefined;
+            var right: BVHRef = undefined;
             try self.buildRange(refs, start, mid, &left);
             try self.buildRange(refs, mid, end, &right);
 
-            const leftBB = switch (left.kind) {
-                .node => self.bvh_nodes.items[left.index].bbox,
-                .none => return error.NoBBFromNone,
-                .sphere => self.spheres.items[left.index].bbox,
-            };
-            const rightBB = switch (right.kind) {
-                .node => self.bvh_nodes.items[right.index].bbox,
-                .none => return error.NoBBFromNone,
-                .sphere => self.spheres.items[right.index].bbox,
-            };
-
-            const bbox = AABB.initFromAABB(leftBB, rightBB);
             const node_index: u32 = @intCast(self.bvh_nodes.items.len);
 
             try self.bvh_nodes.append(self.allocator, .{
@@ -121,18 +115,18 @@ pub const Scene = struct {
         return self.materials.items.len;
     }
 
-    pub fn sortByAxis(scene: *const Scene, refs: []Ref, axis: u32) void {
+    pub fn sortByAxis(scene: *const Scene, refs: []BVHRef, axis: usize) void {
         const Context = struct {
             scene: *const Scene,
-            axis: u32,
+            axis: usize,
 
-            fn lessThan(ctx: @This(), a: Ref, b: Ref) bool {
+            fn lessThan(ctx: @This(), a: BVHRef, b: BVHRef) bool {
                 const box1 = ctx.scene.spheres.items[a.index].bbox.axisInterval(ctx.axis);
                 const box2 = ctx.scene.spheres.items[b.index].bbox.axisInterval(ctx.axis);
                 return box1.min < box2.min;
             }
         };
 
-        std.mem.sort(Ref, refs, Context{ .scene = scene, .axis = axis }, Context.lessThan);
+        std.mem.sort(BVHRef, refs, Context{ .scene = scene, .axis = axis }, Context.lessThan);
     }
 };
